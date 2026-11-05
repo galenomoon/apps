@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apps do galenomoon</title>
+<meta name="description" content="Apps Android do galenomoon para baixar e instalar direto, sem Play Store.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+  /* Layout: uma coluna estreita tipo vitrine de celular — cabeçalho curto, prateleira de apps, passo a passo de instalação */
+  :root {
+    --bg: #f3f5ee;
+    --surface: #ffffff;
+    --fg: #1d2419;
+    --muted: #5d6857;
+    --line: #dde3d4;
+    --skeleton: #e6ebdf;
+    --accent: #3f6b1f;
+    --accent-fg: #ffffff;
+    --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+    --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151a12; --surface: #1e251a; --fg: #e8eee0; --muted: #a1ad97;
+      --line: #313b2b; --skeleton: #2a3325; --accent: #a8d46a; --accent-fg: #142010;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .page {
+    max-width: 560px;
+    margin: 0 auto;
+    padding-block: max(40px, env(safe-area-inset-top, 0px)) max(56px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    gap: 36px;
+  }
+
+  header { display: grid; gap: 8px; }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 9vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  header p { margin: 0; color: var(--muted); max-width: 46ch; }
+
+  .shelf { display: grid; gap: 14px; }
+  .app {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 6px 16px;
+    align-items: center;
+  }
+  .icon {
+    width: 64px; height: 64px;
+    border-radius: 18px;
+    overflow: hidden;
+    display: grid; place-items: center;
+    background: var(--skeleton);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 28px;
+    color: var(--muted);
+  }
+  .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .app-head { min-width: 0; }
+  .app h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 22px;
+    margin: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .app .meta {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .app .note {
+    grid-column: 1 / -1;
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .download {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 700;
+    font-size: 17px;
+    text-decoration: none;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .download:hover { filter: brightness(1.08); }
+  .download:active { transform: scale(.98); }
+  .download:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .download svg { width: 20px; height: 20px; }
+
+  .app.is-loading .bar {
+    height: 14px;
+    border-radius: 7px;
+    background: var(--skeleton);
+  }
+  .app.is-loading .bar.title { width: 50%; height: 20px; margin-bottom: 8px; }
+  .app.is-loading .bar.meta { width: 70%; }
+  .app.is-loading .bar.button { grid-column: 1 / -1; height: 52px; border-radius: 14px; margin-top: 10px; }
+  .app.is-loading { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+
+  .status {
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: 20px;
+    padding: 20px;
+    color: var(--muted);
+    display: grid;
+    gap: 12px;
+  }
+  .status b { color: var(--fg); }
+  .status button {
+    justify-self: start;
+    font: inherit;
+    font-weight: 700;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .status button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .howto { display: grid; gap: 14px; }
+  .howto h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+    margin: 0;
+  }
+  ol {
+    margin: 0; padding: 0;
+    list-style: none;
+    counter-reset: step;
+    display: grid;
+    gap: 12px;
+  }
+  ol li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  ol li::before {
+    content: counter(step);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    display: grid; place-items: center;
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--accent);
+  }
+  ol li span { min-width: 0; padding-top: 4px; }
+  ol b { font-weight: 700; }
+
+  footer { font-size: 13px; color: var(--muted); }
+  footer a { color: inherit; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .download { transition: none; }
+    .app.is-loading { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <span class="eyebrow">Só Android · arquivo .apk</span>
+    <h1>Apps do galenomoon</h1>
+    <p>Apps que eu fiz e uso no dia a dia. Toque em baixar no celular e instale direto, sem Play Store.</p>
+  </header>
+
+  <section class="shelf" id="shelf" aria-label="Apps para baixar" aria-busy="true">
+    <div class="app is-loading" aria-hidden="true"><div class="icon"></div><div><div class="bar title"></div><div class="bar meta"></div></div><div class="bar button"></div></div>
+    <div class="app is-loading" aria-hidden="true"><div class="icon"></div><div><div class="bar title"></div><div class="bar meta"></div></div><div class="bar button"></div></div>
+  </section>
+
+  <section class="howto" aria-labelledby="howto-title">
+    <h3 id="howto-title">Como instalar</h3>
+    <ol>
+      <li><span>Toque em <b>Baixar</b> no app que você quer. O download começa no navegador.</span></li>
+      <li><span>Abra o arquivo <b>.apk</b> pela notificação de download ou pela pasta Downloads.</span></li>
+      <li><span>Se aparecer o aviso de app de fonte desconhecida, toque em <b>Configurações</b> e ative <b>Permitir desta fonte</b>.</span></li>
+      <li><span>Volte e toque em <b>Instalar</b>. Para atualizar depois, é só baixar de novo por aqui.</span></li>
+    </ol>
+  </section>
+
+  <footer>
+    A lista vem direto dos releases públicos no
+    <a href="https://github.com/galenomoon?tab=repositories&q=-releases" target="_blank" rel="noopener">GitHub</a>
+    e sempre baixa a versão mais recente.
+  </footer>
+</main>
+
+<script>
+  const GITHUB_USER = "galenomoon";
+  const RELEASES_REPO_SUFFIX = "-releases";
+  const ICON_ASSET_NAME = "icon.png";
+  const CACHE_KEY = "apps-cache-v1";
+  const CACHE_TTL_MS = 10 * 60 * 1000;
+
+  const shelf = document.getElementById("shelf");
+
+  const fetchGithubJson = async (path) => {
+    const response = await fetch(`https://api.github.com${path}`, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`GitHub ${response.status}`);
+    return response.json();
+  };
+
+  const readCachedApps = () => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+      if (!cached || Date.now() - cached.savedAt > CACHE_TTL_MS) return null;
+      return cached.apps;
+    } catch {
+      return null;
+    }
+  };
+
+  const writeCachedApps = (apps) => {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), apps }));
+    } catch {}
+  };
+
+  const formatAppName = (repo, release) => {
+    const fromRelease = (release.name || "").replace(/\s+v?\d+(\.\d+)*\s*$/, "").trim();
+    if (fromRelease) return fromRelease;
+    const slug = repo.name.slice(0, -RELEASES_REPO_SUFFIX.length);
+    return slug.charAt(0).toUpperCase() + slug.slice(1);
+  };
+
+  const extractAppTagline = (description) => {
+    const match = (description || "").match(/\(([^)]+)\)/);
+    if (!match) return "App Android";
+    return match[1].charAt(0).toUpperCase() + match[1].slice(1);
+  };
+
+  const extractInstallNote = (releaseBody) => {
+    const sentences = (releaseBody || "").split(/(?<=\.)\s+/);
+    return sentences.slice(1).join(" ").trim();
+  };
+
+  const formatSizeInMegabytes = (bytes) => {
+    const megabytes = bytes / (1024 * 1024);
+    if (megabytes < 1) return "menos de 1 MB";
+    return `${Math.round(megabytes)} MB`;
+  };
+
+  const formatReleaseDate = (isoDate) =>
+    new Date(isoDate).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+
+  const fetchAppFromReleasesRepo = async (repo) => {
+    const release = await fetchGithubJson(`/repos/${GITHUB_USER}/${repo.name}/releases/latest`);
+    if (!release) return null;
+
+    const apk = release.assets.find((asset) => asset.name.toLowerCase().endsWith(".apk"));
+    if (!apk) return null;
+
+    const icon = release.assets.find((asset) => asset.name === ICON_ASSET_NAME);
+    const version = (release.name || "").match(/\d+(\.\d+)+/)?.[0] || release.tag_name;
+
+    return {
+      name: formatAppName(repo, release),
+      tagline: extractAppTagline(repo.description),
+      note: extractInstallNote(release.body),
+      version,
+      size: formatSizeInMegabytes(apk.size),
+      publishedAt: release.published_at,
+      iconUrl: icon?.browser_download_url || null,
+      downloadUrl: `https://github.com/${GITHUB_USER}/${repo.name}/releases/latest/download/${apk.name}`,
+    };
+  };
+
+  const fetchPublicApps = async () => {
+    const repos = await fetchGithubJson(`/users/${GITHUB_USER}/repos?per_page=100&type=owner&sort=pushed`);
+    const releasesRepos = (repos || []).filter((repo) => repo.name.endsWith(RELEASES_REPO_SUFFIX) && !repo.fork && !repo.archived);
+    const apps = await Promise.all(releasesRepos.map(fetchAppFromReleasesRepo));
+    return apps
+      .filter(Boolean)
+      .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  };
+
+  const createElement = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  };
+
+  const renderAppIcon = (app) => {
+    const icon = createElement("div", "icon");
+    icon.setAttribute("aria-hidden", "true");
+    const monogram = app.name.charAt(0).toUpperCase();
+    if (!app.iconUrl) {
+      icon.textContent = monogram;
+      return icon;
+    }
+    const image = document.createElement("img");
+    image.src = app.iconUrl;
+    image.alt = "";
+    image.loading = "lazy";
+    image.addEventListener("error", () => { icon.textContent = monogram; });
+    icon.append(image);
+    return icon;
+  };
+
+  const renderAppCard = (app) => {
+    const card = createElement("article", "app");
+    const head = createElement("div", "app-head");
+    head.append(
+      createElement("h2", null, app.name),
+      createElement("p", "meta", `${app.tagline} · ${app.size}`),
+      createElement("p", "meta", `Versão ${app.version} · ${formatReleaseDate(app.publishedAt)}`),
+    );
+    card.append(renderAppIcon(app), head);
+
+    if (app.note) card.append(createElement("p", "note", app.note));
+
+    const download = createElement("a", "download");
+    download.href = app.downloadUrl;
+    download.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    download.append(`Baixar ${app.name}`);
+    card.append(download);
+    return card;
+  };
+
+  const renderStatus = (title, message, { onRetry } = {}) => {
+    const status = createElement("div", "status");
+    const text = createElement("p");
+    text.style.margin = "0";
+    text.append(createElement("b", null, title), document.createElement("br"), message);
+    status.append(text);
+    if (onRetry) {
+      const retry = createElement("button", null, "Tentar de novo");
+      retry.type = "button";
+      retry.addEventListener("click", onRetry);
+      status.append(retry);
+    }
+    shelf.replaceChildren(status);
+  };
+
+  const renderApps = (apps) => {
+    shelf.setAttribute("aria-busy", "false");
+    if (apps.length === 0) {
+      renderStatus("Nenhum app publicado ainda.", "Volte daqui a pouco, assim que sair o primeiro release.");
+      return;
+    }
+    shelf.replaceChildren(...apps.map(renderAppCard));
+  };
+
+  const loadApps = async () => {
+    const cachedApps = readCachedApps();
+    if (cachedApps) return renderApps(cachedApps);
+
+    try {
+      const apps = await fetchPublicApps();
+      writeCachedApps(apps);
+      renderApps(apps);
+    } catch (error) {
+      console.error(error);
+      shelf.setAttribute("aria-busy", "false");
+      renderStatus(
+        "Não deu pra carregar a lista agora.",
+        "O GitHub limita consultas por rede. Espere alguns minutos e tente de novo.",
+        { onRetry: () => location.reload() },
+      );
+    }
+  };
+
+  loadApps();
+</script>
+</body>
+</html>
