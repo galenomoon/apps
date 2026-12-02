@@ -268,12 +268,12 @@
   const GITHUB_USER = "galenomoon";
   const RELEASES_REPO_SUFFIX = "-releases";
   const ICON_ASSET_NAME = "icon.png";
-  const CACHE_KEY = "apps-cache-v2";
+  const CACHE_KEY = "apps-cache-v3";
   const PLATFORMS = [
     { extension: ".apk", name: "Android" },
     { extension: ".dmg", name: "Mac" },
   ];
-  const CACHE_TTL_MS = 10 * 60 * 1000;
+  const CACHE_TTL_MS = 2 * 60 * 1000;
 
   const shelf = document.getElementById("shelf");
 
@@ -350,7 +350,7 @@
       size: formatSizeInMegabytes(packageAsset.size),
       publishedAt: release.published_at,
       iconUrl: icon?.browser_download_url || null,
-      downloadUrl: `https://github.com/${GITHUB_USER}/${repo.name}/releases/latest/download/${packageAsset.name}`,
+      downloadUrl: packageAsset.browser_download_url,
     };
   };
 
