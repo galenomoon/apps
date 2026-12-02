@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Apps do galenomoon</title>
-<meta name="description" content="Apps Android do galenomoon para baixar e instalar direto, sem Play Store.">
+<meta name="description" content="Apps do galenomoon para Android e Mac, para baixar e instalar direto, sem loja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
@@ -202,6 +202,21 @@
   ol li span { min-width: 0; padding-top: 4px; }
   ol b { font-weight: 700; }
 
+  .platform {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+    color: var(--muted);
+  }
+  .howto-platform { margin: 18px 0 8px; font-size: 15px; }
+
   footer { font-size: 13px; color: var(--muted); }
   footer a { color: inherit; }
 
@@ -214,9 +229,9 @@
 <body>
 <main class="page">
   <header>
-    <span class="eyebrow">Só Android · arquivo .apk</span>
+    <span class="eyebrow">Android (.apk) · Mac (.dmg)</span>
     <h1>Apps do galenomoon</h1>
-    <p>Apps que eu fiz e uso no dia a dia. Toque em baixar no celular e instale direto, sem Play Store.</p>
+    <p>Apps que eu fiz e uso no dia a dia. Baixe no aparelho certo e instale direto, sem loja.</p>
   </header>
 
   <section class="shelf" id="shelf" aria-label="Apps para baixar" aria-busy="true">
@@ -226,11 +241,19 @@
 
   <section class="howto" aria-labelledby="howto-title">
     <h3 id="howto-title">Como instalar</h3>
+    <h4 class="howto-platform">No celular Android</h4>
     <ol>
       <li><span>Toque em <b>Baixar</b> no app que você quer. O download começa no navegador.</span></li>
       <li><span>Abra o arquivo <b>.apk</b> pela notificação de download ou pela pasta Downloads.</span></li>
       <li><span>Se aparecer o aviso de app de fonte desconhecida, toque em <b>Configurações</b> e ative <b>Permitir desta fonte</b>.</span></li>
       <li><span>Volte e toque em <b>Instalar</b>. Para atualizar depois, é só baixar de novo por aqui.</span></li>
+    </ol>
+    <h4 class="howto-platform">No Mac (Apple Silicon)</h4>
+    <ol>
+      <li><span>Clique em <b>Baixar</b> e abra o arquivo <b>.dmg</b> da pasta Downloads.</span></li>
+      <li><span>Arraste o app para a pasta <b>Aplicativos</b>.</span></li>
+      <li><span>Na primeira vez, o macOS avisa que não consegue verificar o desenvolvedor: clique em <b>OK</b>, vá em <b>Ajustes do Sistema → Privacidade e Segurança</b> e clique em <b>Abrir mesmo assim</b>.</span></li>
+      <li><span>Para atualizar depois, baixe de novo por aqui e substitua o app em Aplicativos.</span></li>
     </ol>
   </section>
 
@@ -245,7 +268,11 @@
   const GITHUB_USER = "galenomoon";
   const RELEASES_REPO_SUFFIX = "-releases";
   const ICON_ASSET_NAME = "icon.png";
-  const CACHE_KEY = "apps-cache-v1";
+  const CACHE_KEY = "apps-cache-v2";
+  const PLATFORMS = [
+    { extension: ".apk", name: "Android" },
+    { extension: ".dmg", name: "Mac" },
+  ];
   const CACHE_TTL_MS = 10 * 60 * 1000;
 
   const shelf = document.getElementById("shelf");
@@ -282,9 +309,9 @@
     return slug.charAt(0).toUpperCase() + slug.slice(1);
   };
 
-  const extractAppTagline = (description) => {
+  const extractAppTagline = (description, platform) => {
     const match = (description || "").match(/\(([^)]+)\)/);
-    if (!match) return "App Android";
+    if (!match) return `App para ${platform}`;
     return match[1].charAt(0).toUpperCase() + match[1].slice(1);
   };
 
@@ -306,21 +333,24 @@
     const release = await fetchGithubJson(`/repos/${GITHUB_USER}/${repo.name}/releases/latest`);
     if (!release) return null;
 
-    const apk = release.assets.find((asset) => asset.name.toLowerCase().endsWith(".apk"));
-    if (!apk) return null;
+    const findPackage = ({ extension }) => release.assets.find((asset) => asset.name.toLowerCase().endsWith(extension));
+    const platform = PLATFORMS.find(findPackage);
+    if (!platform) return null;
+    const packageAsset = findPackage(platform);
 
     const icon = release.assets.find((asset) => asset.name === ICON_ASSET_NAME);
     const version = (release.name || "").match(/\d+(\.\d+)+/)?.[0] || release.tag_name;
 
     return {
       name: formatAppName(repo, release),
-      tagline: extractAppTagline(repo.description),
+      platform: platform.name,
+      tagline: extractAppTagline(repo.description, platform.name),
       note: extractInstallNote(release.body),
       version,
-      size: formatSizeInMegabytes(apk.size),
+      size: formatSizeInMegabytes(packageAsset.size),
       publishedAt: release.published_at,
       iconUrl: icon?.browser_download_url || null,
-      downloadUrl: `https://github.com/${GITHUB_USER}/${repo.name}/releases/latest/download/${apk.name}`,
+      downloadUrl: `https://github.com/${GITHUB_USER}/${repo.name}/releases/latest/download/${packageAsset.name}`,
     };
   };
 
@@ -360,8 +390,10 @@
   const renderAppCard = (app) => {
     const card = createElement("article", "app");
     const head = createElement("div", "app-head");
+    const title = createElement("h2", null, app.name);
+    title.append(createElement("span", "platform", app.platform));
     head.append(
-      createElement("h2", null, app.name),
+      title,
       createElement("p", "meta", `${app.tagline} · ${app.size}`),
       createElement("p", "meta", `Versão ${app.version} · ${formatReleaseDate(app.publishedAt)}`),
     );
